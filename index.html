@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SocialSphere Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <a class="brand" href="#" aria-label="SocialSphere dashboard home">
+            <span class="brand-mark" aria-hidden="true">S</span>
+            <span>social<span class="brand-light">sphere</span></span>
+        </a>
+
+        <nav>
+            <span class="nav-label">WORKSPACE</span>
+            <a class="active" href="#" aria-current="page"><span class="nav-icon" aria-hidden="true">◫</span> Overview</a>
+            <a href="#posts"><span class="nav-icon" aria-hidden="true">▤</span> Posts</a>
+            <a href="#users"><span class="nav-icon" aria-hidden="true">♙</span> Audience</a>
+            <a href="#analytics"><span class="nav-icon" aria-hidden="true">⌁</span> Analytics</a>
+            <a href="#charts"><span class="nav-icon" aria-hidden="true">▥</span> Reports</a>
+        </nav>
+
+        <div class="sidebar-note">
+            <span class="status-dot"></span>
+            <div><strong>All systems normal</strong><small>Your data is up to date</small></div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="page-header">
+            <div>
+                <p class="eyebrow">YOUR SOCIALS, AT A GLANCE</p>
+                <h1>Good to see you <span class="wave" aria-hidden="true">✦</span></h1>
+                <p class="page-subtitle">Here’s what’s happening across your community today.</p>
+            </div>
+            <div class="header-meta"><span class="status-dot"></span> Live dashboard</div>
+        </header>
+
+        <section class="cards" aria-label="Dashboard summary">
+            <article class="card">
+                <div class="card-top"><span class="card-icon icon-purple" aria-hidden="true">♙</span><span class="card-overline">COMMUNITY</span></div>
+                <p class="card-value">{{ total_users }}</p>
+                <h2>Total users</h2>
+                <p class="card-footnote">People in your community</p>
+            </article>
+            <article class="card">
+                <div class="card-top"><span class="card-icon icon-blue" aria-hidden="true">▤</span><span class="card-overline">CONTENT</span></div>
+                <p class="card-value">{{ total_posts }}</p>
+                <h2>Total posts</h2>
+                <p class="card-footnote">Published posts tracked</p>
+            </article>
+            <article class="card">
+                <div class="card-top"><span class="card-icon icon-pink" aria-hidden="true">♡</span><span class="card-overline">ENGAGEMENT</span></div>
+                <p class="card-value">{{ total_likes }}</p>
+                <h2>Total likes</h2>
+                <p class="card-footnote">Likes across all posts</p>
+            </article>
+            <article class="card">
+                <div class="card-top"><span class="card-icon icon-green" aria-hidden="true">◎</span><span class="card-overline">REACH</span></div>
+                <p class="card-value">{{ total_followers }}</p>
+                <h2>Total followers</h2>
+                <p class="card-footnote">Combined audience size</p>
+            </article>
+        </section>
+
+        <section class="content-panel" aria-labelledby="posts">
+            <div class="section-heading">
+                <div><p class="eyebrow">WHAT'S RESONATING</p><h2 id="posts">Top posts</h2></div>
+                <span class="section-caption">Ranked by likes</span>
+            </div>
+            <div class="toolbar">
+                <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" id="postSearch" placeholder="Search posts..." aria-label="Search posts"></label>
+                <label class="filter-field" for="likesFilter">Minimum likes <input type="number" id="likesFilter" min="0" placeholder="Any"></label>
+            </div>
+            <div class="table-wrap">
+                <table id="postsTable">
+                    <thead><tr><th>Post</th><th>Likes</th><th>Comments</th><th>Shares</th></tr></thead>
+                    <tbody>
+                    {% for post in posts %}
+                    <tr><td class="post-content">{{ post.content }}</td><td><span class="metric-pill likes-pill">♡ {{ post.likes }}</span></td><td>{{ post.comments }}</td><td>{{ post.shares }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="content-panel" aria-labelledby="users">
+            <div class="section-heading">
+                <div><p class="eyebrow">YOUR COMMUNITY</p><h2 id="users">Top audience</h2></div>
+                <span class="section-caption">{{ total_users }} members</span>
+            </div>
+            <div class="toolbar">
+                <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" id="userSearch" placeholder="Search people..." aria-label="Search users"></label>
+            </div>
+            <div class="table-wrap">
+                <table id="usersTable">
+                    <thead><tr><th>Name</th><th>Username</th><th>Followers</th></tr></thead>
+                    <tbody>
+                    {% for user in users %}
+                    <tr><td><span class="avatar">{{ user.full_name[:1] }}</span><span class="user-name">{{ user.full_name }}</span></td><td class="username">@{{ user.username }}</td><td><span class="metric-pill followers-pill">◎ {{ user.followers }}</span></td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="content-panel" aria-labelledby="analytics">
+            <div class="section-heading">
+                <div><p class="eyebrow">A CLOSER LOOK</p><h2 id="analytics">Engagement breakdown</h2></div>
+                <span class="section-caption">Share of total interactions</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Post</th><th>Likes</th><th>Comments</th><th>Shares</th></tr></thead>
+                    <tbody>
+                    {% for item in analytics %}
+                    <tr><td class="post-content">{{ item.content }}</td><td>{{ item.likes_percent }}%</td><td>{{ item.comments_percent }}%</td><td>{{ item.shares_percent }}%</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="charts-section" aria-labelledby="charts">
+            <div class="section-heading">
+                <div><p class="eyebrow">PERFORMANCE</p><h2 id="charts">Engagement insights</h2></div>
+                <span class="section-caption">Across {{ total_posts }} posts</span>
+            </div>
+            <div class="charts-grid">
+                <article class="chart-card chart-card-wide">
+                    <div class="chart-heading"><div><h3>Engagement by post</h3><p>Likes, comments and shares</p></div></div>
+                    <div class="chart-container"><canvas id="postChart" aria-label="Bar chart showing likes, comments and shares by post"></canvas></div>
+                </article>
+                <article class="chart-card">
+                    <div class="chart-heading"><div><h3>Post comparison</h3><p>Interaction trends</p></div></div>
+                    <div class="chart-container"><canvas id="comparisonChart" aria-label="Line chart comparing post interactions"></canvas></div>
+                </article>
+                <article class="chart-card">
+                    <div class="chart-heading"><div><h3>Overall engagement</h3><p>Share by interaction type</p></div></div>
+                    <div class="chart-container"><canvas id="engagementChart" aria-label="Doughnut chart of overall engagement"></canvas></div>
+                </article>
+            </div>
+        </section>
+    </main>
+</div>
+
+<footer class="footer">
+    <p><span class="brand-mark footer-mark" aria-hidden="true">S</span> SocialSphere <span class="footer-divider">·</span> Social media analytics</p>
+    <p>Built for a more connected community</p>
+</footer>
+
+<!-- Chart Data -->
+<script>
+    const postLabels = {{ posts | map(attribute='content') | list | tojson }};
+    const postLikes = {{ posts | map(attribute='likes') | list | tojson }};
+    const postComments = {{ posts | map(attribute='comments') | list | tojson }};
+    const postShares = {{ posts | map(attribute='shares') | list | tojson }};
+
+    const totalLikes = {{ total_likes }};
+    const totalComments = {{ posts | sum(attribute='comments') }};
+    const totalShares = {{ posts | sum(attribute='shares') }};
+</script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- JavaScript -->
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>

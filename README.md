@@ -85,6 +85,7 @@ Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Stop the server with `Ctrl+
 ├── app.py                  # Flask application and MySQL queries
 ├── index.html              # Dashboard template
 ├── SocialMediaProject.sql  # Schema and sample data
+├── ER-Diagram.md           # Entity-relationship diagram
 ├── requirements.txt        # Python dependencies
 └── static/
     ├── script.js           # Search, filtering, and charts

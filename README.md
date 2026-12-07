@@ -1,6 +1,6 @@
 # SocialSphere
 
-SocialSphere is a Flask dashboard for exploring social media activity stored in MySQL. It summarizes users, posts, likes, and followers, and includes searchable tables, a minimum-likes filter, and engagement charts.
+SocialSphere is an interactive Flask app for exploring social media activity stored in MySQL. Add users, posts, and interactions, then filter and rank posts using database-backed analytics.
 
 ## Features
 
@@ -8,6 +8,9 @@ SocialSphere is a Flask dashboard for exploring social media activity stored in 
 - Posts ranked by likes, with search and minimum-likes filtering
 - Audience table with user search
 - Per-post engagement percentages and interactive charts
+- Forms to add users and posts and record likes, comments, and shares
+- Analysis by date range, minimum metric, and selected ranking metric
+- Ranked results, matching-post totals, and a short top-post insight
 - Responsive layout for desktop and mobile
 
 ## Requirements
@@ -52,14 +55,19 @@ $env:MYSQL_USER = "socialsphere_app"
 $env:MYSQL_DATABASE = "social_media_db"
 ```
 
-The dashboard only reads from the database, so the app account can be granted `SELECT` access after an administrator has created and seeded the schema:
+After an administrator has created and seeded the schema, use a dedicated app account with only the permissions the interactive dashboard needs:
 
 ```sql
 CREATE USER 'socialsphere_app'@'localhost' IDENTIFIED BY 'choose-a-password';
-GRANT SELECT ON social_media_db.* TO 'socialsphere_app'@'localhost';
+GRANT SELECT ON social_media_db.users TO 'socialsphere_app'@'localhost';
+GRANT SELECT ON social_media_db.posts TO 'socialsphere_app'@'localhost';
+GRANT INSERT ON social_media_db.users TO 'socialsphere_app'@'localhost';
+GRANT INSERT ON social_media_db.posts TO 'socialsphere_app'@'localhost';
+GRANT INSERT ON social_media_db.interactions TO 'socialsphere_app'@'localhost';
+GRANT UPDATE (likes, comments, shares) ON social_media_db.posts TO 'socialsphere_app'@'localhost';
 ```
 
-Enter that account's password at the PowerShell prompt above. Do not commit credentials or paste them into source files.
+The app reads dashboard data, inserts submitted users/posts/interactions, and increments the relevant post counter when an interaction is recorded. Enter that account's password at the PowerShell prompt above. Do not commit credentials or paste them into source files.
 
 ### 4. Start the dashboard
 
@@ -68,6 +76,23 @@ python app.py
 ```
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Stop the server with `Ctrl+C`.
+
+## Use the interactive dashboard
+
+1. Use **Add a user** or **Add a post** to enter records. Required fields and non-negative counts are validated before saving.
+2. Use **Record an interaction** to connect an existing user to a post and choose Like, Comment, or Share. The interaction is stored in the `interactions` table, and its post's matching counter is incremented in the same transaction.
+3. Use **Analyze posts** to optionally choose a date range, rank by total engagement/likes/comments/shares, set a minimum value, and choose up to 50 results.
+4. Review the matching-post count, total selected metric, top-post insight, and ranked results. Leave dates or the minimum blank to include all values for that filter.
+
+The analytics use the counters stored on each post. Adding an interaction updates the appropriate counter; adding a post lets you enter its initial counts directly.
+
+## Run tests
+
+```powershell
+python -m unittest discover -s tests
+```
+
+The tests use mocked database connections and do not require a running MySQL server.
 
 ## Configuration
 
@@ -87,6 +112,8 @@ Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Stop the server with `Ctrl+
 ├── SocialMediaProject.sql  # Schema and sample data
 ├── ER-Diagram.md           # Entity-relationship diagram
 ├── requirements.txt        # Python dependencies
+├── tests/
+│   └── test_app.py         # Route validation and SQL parameterization tests
 └── static/
     ├── script.js           # Search, filtering, and charts
     └── style.css           # Dashboard styling
@@ -102,4 +129,4 @@ Chart.js is loaded from jsDelivr, so the charts require an internet connection i
 
 ## GitHub and deployment notes
 
-The Flask development server is intended for local use. Do not expose it publicly or enable Flask debug mode on a production server. Use a production WSGI server and configure database credentials through the deployment environment. The repository ignores virtual environments, Python caches, and local `.env` files; never commit secrets.
+All submitted values are validated and sent to MySQL with bound parameters; metric expressions are selected from a fixed allowlist rather than accepted as SQL. The Flask development server is intended for local use. Do not expose it publicly or enable Flask debug mode on a production server. Use a production WSGI server, set `FLASK_SECRET_KEY`, and configure database credentials through the deployment environment. The repository ignores virtual environments, Python caches, and local `.env` files; never commit secrets.

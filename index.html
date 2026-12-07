@@ -20,6 +20,8 @@
         <nav>
             <span class="nav-label">WORKSPACE</span>
             <a class="active" href="#" aria-current="page"><span class="nav-icon" aria-hidden="true">◫</span> Overview</a>
+            <a href="#interactive"><span class="nav-icon" aria-hidden="true">＋</span> Add data</a>
+            <a href="#analyze"><span class="nav-icon" aria-hidden="true">⌕</span> Analyze</a>
             <a href="#posts"><span class="nav-icon" aria-hidden="true">▤</span> Posts</a>
             <a href="#users"><span class="nav-icon" aria-hidden="true">♙</span> Audience</a>
             <a href="#analytics"><span class="nav-icon" aria-hidden="true">⌁</span> Analytics</a>
@@ -41,6 +43,16 @@
             </div>
             <div class="header-meta"><span class="status-dot"></span> Live dashboard</div>
         </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="message-list" aria-live="polite">
+            {% for category, message in messages %}
+            <p class="form-message {{ category }}" role="status">{{ message }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
 
         <section class="cards" aria-label="Dashboard summary">
             <article class="card">
@@ -67,6 +79,110 @@
                 <h2>Total followers</h2>
                 <p class="card-footnote">Combined audience size</p>
             </article>
+        </section>
+
+        <section class="content-panel" id="interactive" aria-labelledby="interactive-title">
+            <div class="section-heading">
+                <div><p class="eyebrow">MAKE IT INTERACTIVE</p><h2 id="interactive-title">Add social data</h2></div>
+                <span class="section-caption">New records are saved to MySQL</span>
+            </div>
+            <div class="forms-grid">
+                <form class="entry-form" action="{{ url_for('add_user') }}" method="post">
+                    <h3>Add a user</h3>
+                    {% if form_errors.get('user') %}<p class="form-message error" role="alert">{{ form_errors.user }}</p>{% endif %}
+                    <label>Full name<input name="full_name" maxlength="100" required value="{{ form_values.get('full_name', '') }}"></label>
+                    <label>Username<input name="username" maxlength="100" required value="{{ form_values.get('username', '') }}"></label>
+                    <label>Joined at<input type="datetime-local" name="created_at" required value="{{ form_values.get('created_at', '') }}"></label>
+                    <label>Followers<input type="number" name="followers" min="0" max="2147483647" required value="{{ form_values.get('followers', '') }}"></label>
+                    <button type="submit">Add user</button>
+                </form>
+
+                <form class="entry-form" action="{{ url_for('add_post') }}" method="post">
+                    <h3>Add a post</h3>
+                    {% if form_errors.get('post') %}<p class="form-message error" role="alert">{{ form_errors.post }}</p>{% endif %}
+                    <label>Post text<textarea name="content" maxlength="1000" rows="3" required>{{ form_values.get('content', '') }}</textarea></label>
+                    <label>Published at<input type="datetime-local" name="created_at" required value="{{ form_values.get('created_at', '') }}"></label>
+                    <div class="number-fields">
+                        <label>Likes<input type="number" name="likes" min="0" max="2147483647" required value="{{ form_values.get('likes', '') }}"></label>
+                        <label>Comments<input type="number" name="comments" min="0" max="2147483647" required value="{{ form_values.get('comments', '') }}"></label>
+                        <label>Shares<input type="number" name="shares" min="0" max="2147483647" required value="{{ form_values.get('shares', '') }}"></label>
+                    </div>
+                    <button type="submit">Add post</button>
+                </form>
+
+                <form class="entry-form" action="{{ url_for('add_interaction') }}" method="post">
+                    <h3>Record an interaction</h3>
+                    {% if form_errors.get('interaction') %}<p class="form-message error" role="alert">{{ form_errors.interaction }}</p>{% endif %}
+                    <label>User
+                        <select name="user_id" required>
+                            <option value="">Choose a user</option>
+                            {% for user in users %}
+                            <option value="{{ user.user_id }}" {% if form_values.get('user_id') == user.user_id|string %}selected{% endif %}>{{ user.full_name }} (@{{ user.username }})</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label>Post
+                        <select name="post_id" required>
+                            <option value="">Choose a post</option>
+                            {% for post in posts %}
+                            <option value="{{ post.post_id }}" {% if form_values.get('post_id') == post.post_id|string %}selected{% endif %}>{{ post.content }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label>Interaction type
+                        <select name="type" required>
+                            <option value="">Choose a type</option>
+                            <option value="L" {% if form_values.get('type') == 'L' %}selected{% endif %}>Like</option>
+                            <option value="C" {% if form_values.get('type') == 'C' %}selected{% endif %}>Comment</option>
+                            <option value="S" {% if form_values.get('type') == 'S' %}selected{% endif %}>Share</option>
+                        </select>
+                    </label>
+                    <label>When<input type="datetime-local" name="created_at" required value="{{ form_values.get('created_at', '') }}"></label>
+                    <button type="submit" {% if not users or not posts %}disabled{% endif %}>Record interaction</button>
+                    {% if not users or not posts %}<p class="form-hint">Add at least one user and one post first.</p>{% endif %}
+                </form>
+            </div>
+        </section>
+
+        <section class="content-panel" id="analyze" aria-labelledby="analyze-title">
+            <div class="section-heading">
+                <div><p class="eyebrow">ASK A QUESTION</p><h2 id="analyze-title">Analyze posts</h2></div>
+                <span class="section-caption">Choose criteria to rank matching posts</span>
+            </div>
+            {% if form_errors.get('analysis') %}<p class="form-message error" role="alert">{{ form_errors.analysis }}</p>{% endif %}
+            <form class="analysis-form" action="{{ url_for('analyze') }}" method="get">
+                <label>Start date<input type="date" name="start_date" value="{{ analysis_values.get('start_date', '') }}"></label>
+                <label>End date<input type="date" name="end_date" value="{{ analysis_values.get('end_date', '') }}"></label>
+                <label>Rank by
+                    <select name="metric">
+                        <option value="engagement" {% if analysis_values.get('metric', 'engagement') == 'engagement' %}selected{% endif %}>Total engagement</option>
+                        <option value="likes" {% if analysis_values.get('metric') == 'likes' %}selected{% endif %}>Likes</option>
+                        <option value="comments" {% if analysis_values.get('metric') == 'comments' %}selected{% endif %}>Comments</option>
+                        <option value="shares" {% if analysis_values.get('metric') == 'shares' %}selected{% endif %}>Shares</option>
+                    </select>
+                </label>
+                <label>Minimum value<input type="number" name="minimum" min="0" max="2147483647" value="{{ analysis_values.get('minimum', '') }}" placeholder="Any"></label>
+                <label>Show top<input type="number" name="limit" min="1" max="50" value="{{ analysis_values.get('limit', '10') }}" required></label>
+                <button type="submit">Analyze posts</button>
+            </form>
+            {% if analysis %}
+            <div class="analysis-results" aria-live="polite">
+                <p class="analysis-summary"><strong>{{ analysis.matching_count }}</strong> matching posts · <strong>{{ analysis.total_metric }}</strong> total {{ analysis.metric_label }}</p>
+                <p class="analysis-insight">{{ analysis.insight }}</p>
+                {% if analysis.results %}
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Rank</th><th>Post</th><th>Likes</th><th>Comments</th><th>Shares</th><th>{{ analysis.metric_label }}</th></tr></thead>
+                        <tbody>
+                        {% for post in analysis.results %}
+                        <tr><td>{{ loop.index }}</td><td class="post-content">{{ post.content }}</td><td>{{ post.likes }}</td><td>{{ post.comments }}</td><td>{{ post.shares }}</td><td><strong>{{ post.metric_value }}</strong></td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
         </section>
 
         <section class="content-panel" aria-labelledby="posts">
